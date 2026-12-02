@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Team{% endblock %}
+{% block content %}
+  <div class="page-head"><h1>Team</h1></div>
+
+  <div class="grid-2 grid-wide-left">
+    <section class="card">
+      <h2>Members</h2>
+      {% for member in members %}
+        <div class="row">
+          <div>
+            <strong>{{ member.name }}</strong>
+            {% if member.is_sample %}<span class="badge">Example</span>{% endif %}
+            {% if not member.has_password and not member.is_sample %}<span class="badge badge-pending">Not registered yet</span>{% endif %}
+            <div class="muted small">{{ member.email }}{% if member.phone %} · <a href="tel:{{ member.phone|replace(' ', '') }}">{{ member.phone }}</a>{% endif %}</div>
+          </div>
+          {% if member.role == 'superuser' or member.is_sample %}
+            <span class="badge">{{ member.role_label }}</span>
+          {% else %}
+            <form method="post" action="{{ url_for('team.change_role', user_id=member.id) }}" class="inline">
+              {{ m.csrf() }}
+              <select name="role" aria-label="Access for {{ member.name }}" onchange="this.form.submit()">
+                <option value="driver" {% if member.role == 'driver' %}selected{% endif %}>Driver</option>
+                <option value="admin" {% if member.role == 'admin' %}selected{% endif %}>Admin</option>
+              </select>
+              <noscript><button class="btn btn-small">Save</button></noscript>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </section>
+
+    <section class="card">
+      <h2>Add a team member</h2>
+      <form method="post" action="{{ url_for('team.add') }}" class="stack">
+        {{ m.csrf() }}
+        <label>Name <input name="name" maxlength="80" required></label>
+        <label>Email <small class="muted">(the one they'll register with)</small><input type="email" name="email" required></label>
+        <label>Mobile <small class="muted">(optional)</small><input type="tel" name="phone"></label>
+        <label>Access
+          <select name="role"><option value="driver">Driver</option><option value="admin">Admin</option></select>
+        </label>
+        <button class="btn">Add member</button>
+      </form>
+      <p class="muted small">No invitation is sent. Tell them to open this app and choose “Create your account” with this email.</p>
+    </section>
+  </div>
+{% endblock %}

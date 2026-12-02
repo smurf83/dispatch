@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Hi, {{ current_user.name.split(' ')[0] }}</h1>
+      <p class="muted">{{ today|nice_date }}</p>
+    </div>
+    <a class="btn" href="{{ url_for('deliveries.new') }}">+ New delivery</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>Deliveries today</span><strong>{{ stats.today_count }}</strong></div>
+    <div class="stat"><span>Still to deliver</span><strong>{{ stats.today_pending }}</strong></div>
+    <div class="stat"><span>Earned today</span><strong>{{ stats.today_earned|euro }}</strong></div>
+    <div class="stat"><span>Unpaid{% if current_user.is_admin %} (all drivers){% endif %}</span><strong>{{ stats.unpaid_total|euro }}</strong></div>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>My upcoming shifts</h2>
+      {% for shift in my_shifts %}
+        <div class="row">
+          <div><strong>{{ shift.date|nice_date }}</strong> · {{ m.shift_time(shift) }}</div>
+          <span class="muted">{{ shift.location }}</span>
+        </div>
+      {% else %}
+        <p class="muted">No shifts assigned. Add your availability on the <a href="{{ url_for('schedule.index') }}">Schedule</a> page.</p>
+      {% endfor %}
+    </section>
+
+    {% if current_user.is_admin %}
+      <section class="card">
+        <h2>Needs attention</h2>
+        {% for req in pending_requests %}
+          <div class="row">
+            <div><strong>{{ req.driver.name }}</strong> wants to cover {{ req.shift.date|nice_date }} · {{ m.shift_time(req.shift) }}</div>
+            <a href="{{ url_for('schedule.index', start=req.shift.date) }}">Review</a>
+          </div>
+        {% endfor %}
+        {% for shift in open_shifts %}
+          <div class="row">
+            <div>Open shift: <strong>{{ shift.date|nice_date }}</strong> · {{ m.shift_time(shift) }} · {{ shift.location }}</div>
+            <a href="{{ url_for('schedule.index', start=shift.date) }}">Assign</a>
+          </div>
+        {% endfor %}
+        {% if not pending_requests and not open_shifts %}<p class="muted">Nothing waiting. All upcoming shifts are covered.</p>{% endif %}
+      </section>
+    {% endif %}
+  </div>
+
+  {% if current_user.is_admin %}
+    <section class="card">
+      <h2>Example data</h2>
+      {% if settings.sample_loaded %}
+        <p class="muted">Example drivers, shifts and deliveries are loaded. Removing them leaves your real records in place.</p>
+        <form method="post" action="{{ url_for('main.clear_sample') }}">{{ m.csrf() }}<button class="btn btn-ghost">Remove example data</button></form>
+      {% else %}
+        <p class="muted">Want to explore first? Load a few example drivers, shifts and deliveries. You can remove them again at any time.</p>
+        <form method="post" action="{{ url_for('main.load_sample') }}">{{ m.csrf() }}<button class="btn btn-ghost">Load example data</button></form>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

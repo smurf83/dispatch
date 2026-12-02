@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Dispatch{% endblock %} · Dispatch</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.overview') }}">
+      <img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="28" height="28">
+      <span>Dispatch</span>
+    </a>
+    {% if current_user.is_authenticated %}
+      {% set section = request.blueprint %}
+      <nav class="nav" aria-label="Main">
+        <a href="{{ url_for('main.overview') }}" {% if section == 'main' %}aria-current="page"{% endif %}>Overview</a>
+        <a href="{{ url_for('schedule.index') }}" {% if section == 'schedule' %}aria-current="page"{% endif %}>Schedule</a>
+        <a href="{{ url_for('deliveries.index') }}" {% if section == 'deliveries' %}aria-current="page"{% endif %}>Deliveries</a>
+        <a href="{{ url_for('earnings.index') }}" {% if section == 'earnings' %}aria-current="page"{% endif %}>Earnings</a>
+        {% if current_user.is_admin %}
+          <a href="{{ url_for('team.index') }}" {% if section == 'team' %}aria-current="page"{% endif %}>Team</a>
+        {% endif %}
+      </nav>
+      <form class="who" method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span>{{ current_user.name }} <small class="muted">· {{ current_user.role_label }}</small></span>
+        <button class="btn btn-small btn-ghost">Log out</button>
+      </form>
+    {% endif %}
+  </header>
+
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Schedule{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Schedule</h1>
+    <div class="week-nav">
+      <a class="btn btn-ghost btn-small" href="{{ url_for('schedule.index', start=prev_week) }}">← Previous</a>
+      <a class="btn btn-ghost btn-small" href="{{ url_for('schedule.index') }}">Today</a>
+      <a class="btn btn-ghost btn-small" href="{{ url_for('schedule.index', start=next_week) }}">Next →</a>
+    </div>
+  </div>
+
+  {% if current_user.is_admin and pending_requests %}
+    <section class="card">
+      <h2>Cover requests</h2>
+      {% for req in pending_requests %}
+        <div class="row">
+          <div><strong>{{ req.driver.name }}</strong> wants
+            {{ req.shift.date|nice_date }} · {{ m.shift_time(req.shift) }} · {{ req.shift.location }}</div>
+          <form method="post" action="{{ url_for('schedule.review_request', request_id=req.id) }}" class="inline">
+            {{ m.csrf() }}{{ m.next_here() }}
+            <button class="btn btn-small" name="decision" value="approve">Approve</button>
+            <button class="btn btn-small btn-ghost" name="decision" value="reject">Reject</button>
+          </form>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
+
+  <section class="week">
+    {% for day in days %}
+      <div class="day card {% if day == today %}is-today{% endif %}">
+        <h3>{{ day|nice_date }}{% if day == today %} <span class="badge">Today</span>{% endif %}</h3>
+        {% for shift in shifts_by_day[day] %}
+          {% set past = shift.date < today %}
+          <div class="shift {% if shift.is_open %}shift-open{% elif shift.driver_id == current_user.id %}shift-mine{% endif %}">
+            <div class="shift-main">
+              <strong>{{ m.shift_time(shift) }}</strong> · {{ shift.location }}
+              <div class="small">{{ shift.driver.name if shift.driver else 'Open shift' }}</div>
+            </div>
+            {% if not past %}
+              <div class="shift-actions">
+                {% if shift.is_open and current_user.is_admin %}
+                  {% if eligible.get(shift.id) %}
+                    <form method="post" action="{{ url_for('schedule.assign', shift_id=shift.id) }}" class="inline">
+                      {{ m.csrf() }}{{ m.next_here() }}
+                      <select name="driver_id" aria-label="Driver for this shift">
+                        {% for d in eligible[shift.id] %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                      </select>
+                      <button class="btn btn-small">Assign</button>
+                    </form>
+                  {% else %}
+                    <span class="muted small">No available drivers yet</span>
+                  {% endif %}
+                {% elif shift.is_open %}
+                  {% if shift.id in my_request_ids %}
+                    <span class="badge badge-pending">Requested</span>
+                  {% else %}
+                    <form method="post" action="{{ url_for('schedule.request_cover', shift_id=shift.id) }}" class="inline">
+                      {{ m.csrf() }}{{ m.next_here() }}<button class="btn btn-small">Request</button>
+                    </form>
+                  {% endif %}
+                {% endif %}
+                {% if shift.driver_id == current_user.id %}
+                  <form method="post" action="{{ url_for('schedule.decline', shift_id=shift.id) }}" class="inline"
+                        onsubmit="return confirm('Decline this shift? It will become open for other drivers.')">
+                    {{ m.csrf() }}{{ m.next_here() }}<button class="btn btn-small btn-ghost">Decline</button>
+                  </form>
+                {% endif %}
+                {% if current_user.is_admin %}
+                  <form method="post" action="{{ url_for('schedule.delete_shift', shift_id=shift.id) }}" class="inline"
+                        onsubmit="return confirm('Delete this shift?')">
+                    {{ m.csrf() }}{{ m.next_here() }}<button class="btn btn-small btn-ghost" aria-label="Delete shift">Delete</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="muted small">No shifts</p>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </section>
+
+  <div class="grid-2">
+    {% if current_user.is_admin %}
+      <section class="card">
+        <h2>Create a shift</h2>
+        <form method="post" action="{{ url_for('schedule.create_shift') }}" class="stack">
+          {{ m.csrf() }}{{ m.next_here() }}
+          <label>Date <input type="date" name="date" min="{{ today }}" value="{{ today }}" required></label>
+          <div class="pair">
+            <label>Start <input type="time" name="start" required></label>
+            <label>End <input type="time" name="end" required></label>
+          </div>
+          <label>Location <input name="location" maxlength="80" placeholder="e.g. Rathmines" required></label>
+          <label>Driver
+            <select name="driver_id">
+              <option value="">Leave open (drivers can request it)</option>
+              {% for d in drivers %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <button class="btn">Create shift</button>
+        </form>
+        <p class="muted small">A driver can only be assigned if their availability covers the whole shift and its location.</p>
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>{{ 'Team availability' if current_user.is_admin else 'My availability' }}</h2>
+      {% for slot in availability %}
+        <div class="row">
+          <div>
+            <strong>{{ slot.date|nice_date }}</strong> · {{ slot.start_time|hm }}–{{ slot.end_time|hm }}
+            {% if current_user.is_admin %}· {{ slot.driver.name }}{% endif %}
+            <div class="muted small">{{ slot.locations }}</div>
+          </div>
+          {% if slot.driver_id == current_user.id %}
+            <form method="post" action="{{ url_for('schedule.delete_availability', availability_id=slot.id) }}" class="inline">
+              {{ m.csrf() }}{{ m.next_here() }}<button class="btn btn-small btn-ghost">Remove</button>
+            </form>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="muted">No availability added yet.</p>
+      {% endfor %}
+
+      <h3>Add my availability</h3>
+      <form method="post" action="{{ url_for('schedule.add_availability') }}" class="stack">
+        {{ m.csrf() }}{{ m.next_here() }}
+        <label>Date <input type="date" name="date" min="{{ today }}" value="{{ today }}" required></label>
+        <div class="pair">
+          <label>From <input type="time" name="start" required></label>
+          <label>To <input type="time" name="end" required></label>
+        </div>
+        <label>Locations <small class="muted">(comma-separated)</small>
+          <input name="locations" placeholder="e.g. Dublin City, Rathmines" required>
+        </label>
+        <button class="btn">Add availability</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

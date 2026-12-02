@@ -43,3 +43,11 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# Python
+/.venv/
+__pycache__/
+*.pyc
+/.pytest_cache/
+/instance/
+*.sqlite

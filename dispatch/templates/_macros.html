@@ -1,0 +1,17 @@
+{# Reusable template snippets. Import with: {% import "_macros.html" as m %} #}
+
+{% macro csrf() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro next_here() -%}
+  <input type="hidden" name="next" value="{{ request.full_path }}">
+{%- endmacro %}
+
+{% macro status_badge(delivery) -%}
+  <span class="badge badge-{{ delivery.status }}">{{ delivery.status_label }}</span>
+{%- endmacro %}
+
+{% macro shift_time(shift) -%}
+  {{ shift.start_time|hm }}–{{ shift.end_time|hm }}
+{%- endmacro %}
