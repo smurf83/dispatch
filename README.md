@@ -42,6 +42,14 @@ Run the tests:
 pytest
 ```
 
+Check code style and common mistakes with [Ruff](https://docs.astral.sh/ruff/) (settings are in `pyproject.toml`):
+
+```sh
+ruff check .          # lint: unused imports, likely bugs, security issues, import order
+ruff check . --fix    # fix what can be fixed automatically
+ruff format .         # reformat code to a consistent style
+```
+
 ## Settings
 
 Set these as environment variables (all optional for local development):

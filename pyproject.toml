@@ -1,0 +1,21 @@
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+extend-exclude = ["instance"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle: style errors and warnings
+    "F",        # pyflakes: unused imports/variables, undefined names
+    "I",        # isort: import ordering
+    "B",        # flake8-bugbear: likely bugs
+    "UP",       # pyupgrade: modern Python syntax
+    "SIM",      # flake8-simplify: simpler equivalent code
+    "S",        # flake8-bandit: security checks
+    "C4",       # flake8-comprehensions
+    "RUF",      # Ruff's own rules
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use plain assert and fixed test passwords on purpose.
+"tests/**" = ["S101", "S105", "S106"]

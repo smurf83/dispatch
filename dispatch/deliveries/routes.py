@@ -23,13 +23,15 @@ def filtered_deliveries():
 
     args = request.args
     if search := args.get("q", "").strip():
-        query = query.where(db.or_(
-            Delivery.customer_name.icontains(search, autoescape=True),
-            Delivery.address.icontains(search, autoescape=True),
-            Delivery.eircode.icontains(search.replace(" ", ""), autoescape=True),
-            Delivery.phone.icontains(search, autoescape=True),
-            Delivery.notes.icontains(search, autoescape=True),
-        ))
+        query = query.where(
+            db.or_(
+                Delivery.customer_name.icontains(search, autoescape=True),
+                Delivery.address.icontains(search, autoescape=True),
+                Delivery.eircode.icontains(search.replace(" ", ""), autoescape=True),
+                Delivery.phone.icontains(search, autoescape=True),
+                Delivery.notes.icontains(search, autoescape=True),
+            )
+        )
     if args.get("status") in DELIVERY_STATUSES:
         query = query.where(Delivery.status == args["status"])
     if args.get("paid") in ("paid", "unpaid"):
@@ -136,14 +138,40 @@ def update_paid(delivery_id):
 def export_csv():
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Date", "Driver", "Customer", "Address", "Eircode", "Phone",
-                     "Distance (km)", "Fee (EUR)", "Status", "Paid", "Notes"])
+    writer.writerow(
+        [
+            "Date",
+            "Driver",
+            "Customer",
+            "Address",
+            "Eircode",
+            "Phone",
+            "Distance (km)",
+            "Fee (EUR)",
+            "Status",
+            "Paid",
+            "Notes",
+        ]
+    )
     for d in filtered_deliveries():
-        writer.writerow([rules.csv_safe(value) for value in (
-            d.date.isoformat(), d.driver.name, d.customer_name, d.address, d.eircode, d.phone,
-            f"{d.distance_km:.2f}", f"{d.fee_cents / 100:.2f}", d.status_label,
-            "Yes" if d.paid else "No", d.notes,
-        )])
+        writer.writerow(
+            [
+                rules.csv_safe(value)
+                for value in (
+                    d.date.isoformat(),
+                    d.driver.name,
+                    d.customer_name,
+                    d.address,
+                    d.eircode,
+                    d.phone,
+                    f"{d.distance_km:.2f}",
+                    f"{d.fee_cents / 100:.2f}",
+                    d.status_label,
+                    "Yes" if d.paid else "No",
+                    d.notes,
+                )
+            ]
+        )
     filename = f"deliveries-{rules.today().isoformat()}.csv"
     return Response(
         output.getvalue(),

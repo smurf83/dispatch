@@ -53,8 +53,11 @@ def index():
         periods=PERIODS,
         period=period,
         summary=_summarise(deliveries),
-        by_driver=sorted(((driver, _summarise(items)) for driver, items in by_driver.items()),
-                         key=lambda pair: pair[1]["total"], reverse=True),
+        by_driver=sorted(
+            ((driver, _summarise(items)) for driver, items in by_driver.items()),
+            key=lambda pair: pair[1]["total"],
+            reverse=True,
+        ),
         by_day=[(day, _summarise(items)) for day, items in by_day.items()],
         settings=Settings.get(),
     )

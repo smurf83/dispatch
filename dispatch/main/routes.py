@@ -38,7 +38,9 @@ def overview():
     open_shifts, pending_requests = [], []
     if current_user.is_admin:
         open_shifts = db.session.scalars(
-            db.select(Shift).where(Shift.driver_id.is_(None), Shift.date >= today).order_by(Shift.date, Shift.start_time)
+            db.select(Shift)
+            .where(Shift.driver_id.is_(None), Shift.date >= today)
+            .order_by(Shift.date, Shift.start_time)
         ).all()
         pending_requests = db.session.scalars(
             db.select(CoverRequest).join(Shift).where(Shift.date >= today).order_by(CoverRequest.created_at)

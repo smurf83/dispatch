@@ -3,7 +3,7 @@ cover requests (a driver asking to take an open shift)."""
 
 from datetime import timedelta
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, render_template, request
 from flask_login import current_user, login_required
 
 from .. import rules
@@ -45,9 +45,7 @@ def index():
     days = [week_start + timedelta(days=i) for i in range(7)]
 
     shifts = db.session.scalars(
-        db.select(Shift)
-        .where(Shift.date.between(days[0], days[-1]))
-        .order_by(Shift.date, Shift.start_time)
+        db.select(Shift).where(Shift.date.between(days[0], days[-1])).order_by(Shift.date, Shift.start_time)
     ).all()
     shifts_by_day = {day: [s for s in shifts if s.date == day] for day in days}
 
@@ -58,9 +56,9 @@ def index():
             if shift.is_open and shift.date >= today:
                 eligible[shift.id] = [d for d in drivers if _can_work(d.id, shift)]
 
-    my_request_ids = set(db.session.scalars(
-        db.select(CoverRequest.shift_id).where(CoverRequest.driver_id == current_user.id)
-    ))
+    my_request_ids = set(
+        db.session.scalars(db.select(CoverRequest.shift_id).where(CoverRequest.driver_id == current_user.id))
+    )
 
     pending_requests = []
     if current_user.is_admin:
@@ -71,9 +69,7 @@ def index():
     availability = db.select(Availability).where(Availability.date >= today)
     if not current_user.is_admin:
         availability = availability.where(Availability.driver_id == current_user.id)
-    availability = db.session.scalars(
-        availability.order_by(Availability.date, Availability.start_time)
-    ).all()
+    availability = db.session.scalars(availability.order_by(Availability.date, Availability.start_time)).all()
 
     return render_template(
         "schedule/index.html",
@@ -91,6 +87,7 @@ def index():
 
 # --- Availability (each driver manages their own) ------------------------------
 
+
 @bp.post("/availability")
 @login_required
 def add_availability():
@@ -99,10 +96,15 @@ def add_availability():
         rules.check_not_past(day, "Choose today or a future date.")
         start, end = rules.parse_time_range(request.form.get("start"), request.form.get("end"))
         locations = rules.split_locations(request.form.get("locations"))
-        db.session.add(Availability(
-            driver_id=current_user.id, date=day, start_time=start, end_time=end,
-            locations=", ".join(locations)[:200],
-        ))
+        db.session.add(
+            Availability(
+                driver_id=current_user.id,
+                date=day,
+                start_time=start,
+                end_time=end,
+                locations=", ".join(locations)[:200],
+            )
+        )
         db.session.commit()
         flash("Availability added.", "success")
     except rules.RuleError as error:
@@ -124,6 +126,7 @@ def delete_availability(availability_id):
 
 # --- Shifts --------------------------------------------------------------------
 
+
 @bp.post("/shifts")
 @admin_required
 def create_shift():
@@ -132,7 +135,9 @@ def create_shift():
         rules.check_not_past(day, "Choose today or a future date.")
         start, end = rules.parse_time_range(request.form.get("start"), request.form.get("end"))
         shift = Shift(
-            date=day, start_time=start, end_time=end,
+            date=day,
+            start_time=start,
+            end_time=end,
             location=rules.required_text(request.form.get("location"), 80, "Location"),
         )
         driver_id = request.form.get("driver_id", type=int)
@@ -195,6 +200,7 @@ def decline(shift_id):
 
 
 # --- Cover requests ---------------------------------------------------------------
+
 
 @bp.post("/shifts/<int:shift_id>/cover")
 @login_required

@@ -43,9 +43,7 @@ def register():
                 user = User(name=rules.required_text(name, 80, "Name"), email=email, role="admin")
                 db.session.add(user)
             else:
-                raise rules.RuleError(
-                    "This email isn't on the team yet. Ask your manager to add you on the Team page."
-                )
+                raise rules.RuleError("This email isn't on the team yet. Ask your manager to add you on the Team page.")
 
             if is_superuser_email(email):
                 user.role = "superuser"

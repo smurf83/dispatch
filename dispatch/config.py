@@ -2,7 +2,7 @@
 
 import os
 
-DEV_SECRET_KEY = "dev-only-change-me"
+DEV_SECRET_KEY = "dev-only-change-me"  # noqa: S105 - placeholder for local development only
 
 
 def _email_set(raw):

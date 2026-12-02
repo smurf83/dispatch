@@ -14,6 +14,7 @@ def get_user(app, email):
 
 # --- Accounts ----------------------------------------------------------------
 
+
 def test_pages_require_login(client):
     for url in ("/", "/schedule/", "/deliveries/", "/earnings/", "/team/"):
         response = client.get(url)
@@ -58,12 +59,14 @@ def test_superuser_email_from_config(act, app):
 def test_login_ignores_external_next(admin_and_driver):
     act = admin_and_driver
     act.logout()
-    response = act.client.post("/login?next=https://evil.example", data={
-        "email": "dan@example.com", "password": "correct-horse"})
+    response = act.client.post(
+        "/login?next=https://evil.example", data={"email": "dan@example.com", "password": "correct-horse"}
+    )
     assert response.location == "/"
 
 
 # --- Team ----------------------------------------------------------------------
+
 
 def test_driver_cannot_open_team_page(admin_and_driver):
     assert admin_and_driver.client.get("/team/").status_code == 403
@@ -86,6 +89,7 @@ def test_duplicate_member_rejected(act):
 
 # --- Schedule ----------------------------------------------------------------------
 
+
 def add_availability(act, start="09:00", end="23:00", locations="Rathmines"):
     return act.post("/schedule/availability", date=TOMORROW, start=start, end=end, locations=locations)
 
@@ -95,8 +99,9 @@ def test_assignment_requires_availability(admin_and_driver, app):
     act.logout()
     act.login("admin@example.com")
     dan_id = act.user_id("dan@example.com")
-    response = act.post("/schedule/shifts", date=TOMORROW, start="10:00", end="15:00",
-                        location="Rathmines", driver_id=dan_id)
+    response = act.post(
+        "/schedule/shifts", date=TOMORROW, start="10:00", end="15:00", location="Rathmines", driver_id=dan_id
+    )
     assert b"availability must cover" in response.data
     with app.app_context():
         assert db.session.scalar(db.select(db.func.count(Shift.id))) == 0
@@ -104,7 +109,7 @@ def test_assignment_requires_availability(admin_and_driver, app):
 
 def test_cover_request_flow(admin_and_driver, app):
     act = admin_and_driver
-    add_availability(act)                       # Dan is available tomorrow
+    add_availability(act)  # Dan is available tomorrow
     act.logout()
     act.login("admin@example.com")
     act.post("/schedule/shifts", date=TOMORROW, start="10:00", end="15:00", location="rathmines")
@@ -134,8 +139,9 @@ def test_overlapping_shift_rejected_and_decline(admin_and_driver, app):
     act.login("admin@example.com")
     dan_id = act.user_id("dan@example.com")
     act.post("/schedule/shifts", date=TOMORROW, start="10:00", end="15:00", location="Rathmines", driver_id=dan_id)
-    response = act.post("/schedule/shifts", date=TOMORROW, start="14:00", end="18:00",
-                        location="Rathmines", driver_id=dan_id)
+    response = act.post(
+        "/schedule/shifts", date=TOMORROW, start="14:00", end="18:00", location="Rathmines", driver_id=dan_id
+    )
     assert b"overlapping" in response.data
 
     act.logout()
@@ -154,6 +160,7 @@ def test_driver_cannot_remove_others_availability(admin_and_driver, app):
     add_availability(act)
     with app.app_context():
         from dispatch.models import Availability
+
         slot_id = db.session.scalar(db.select(Availability.id))
     act.logout()
     act.login("dan@example.com")
@@ -162,9 +169,17 @@ def test_driver_cannot_remove_others_availability(admin_and_driver, app):
 
 # --- Deliveries and earnings ------------------------------------------------------
 
+
 def add_delivery(act, name="Emma Wilson", km="4.2", **extra):
-    return act.post("/deliveries/new", customer_name=name, address="12 Camden Street, Dublin 2",
-                    eircode="d02 x285", phone="087 123 4567", distance_km=km, **extra)
+    return act.post(
+        "/deliveries/new",
+        customer_name=name,
+        address="12 Camden Street, Dublin 2",
+        eircode="d02 x285",
+        phone="087 123 4567",
+        distance_km=km,
+        **extra,
+    )
 
 
 def test_delivery_fee_is_frozen(act, app):
@@ -179,8 +194,10 @@ def test_delivery_fee_is_frozen(act, app):
 
 def test_delivery_validation(act):
     act.register("admin@example.com", name="Ann")
-    assert b"Check the Eircode" in act.post("/deliveries/new", customer_name="X", address="Y",
-                                            eircode="nope", distance_km="1").data
+    assert (
+        b"Check the Eircode"
+        in act.post("/deliveries/new", customer_name="X", address="Y", eircode="nope", distance_km="1").data
+    )
 
 
 def test_drivers_only_see_their_own_deliveries(admin_and_driver, app):
@@ -227,6 +244,7 @@ def test_extract_endpoint(act):
 
 
 # --- Example data -----------------------------------------------------------------
+
 
 def test_load_and_clear_sample_data(act, app):
     act.register("admin@example.com", name="Ann")

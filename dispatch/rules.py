@@ -33,6 +33,7 @@ def today():
 
 # --- Input validation -------------------------------------------------------
 
+
 def required_text(value, max_length=200, label="This field"):
     value = (value or "").strip()
     if not value:
@@ -124,6 +125,7 @@ def split_locations(value):
 
 # --- Fees -------------------------------------------------------------------
 
+
 def calculate_fee_cents(distance_km, base_fee_cents, per_km_cents):
     """Base fee plus distance x per-km rate, rounded to the nearest cent."""
     fee = Decimal(base_fee_cents) + Decimal(str(distance_km)) * Decimal(per_km_cents)
@@ -131,6 +133,7 @@ def calculate_fee_cents(distance_km, base_fee_cents, per_km_cents):
 
 
 # --- Scheduling ---------------------------------------------------------------
+
 
 def overlaps(a, b):
     """True if two shifts (anything with date/start_time/end_time) overlap."""
@@ -164,9 +167,7 @@ def check_driver_can_work(shift, drivers_other_shifts, drivers_availability):
 # --- Docket reading (OCR text -> delivery fields) ------------------------------
 
 _NOT_ADDRESS_RE = re.compile(r"total|subtotal|vat|order|receipt|docket|tel:|phone:|€|paid|cash|card", re.I)
-_ADDRESS_START_RE = re.compile(
-    r"\d+\s+[A-Za-z]|street|road|avenue|estate|park|lane|drive|dublin|cork|galway", re.I
-)
+_ADDRESS_START_RE = re.compile(r"\d+\s+[A-Za-z]|street|road|avenue|estate|park|lane|drive|dublin|cork|galway", re.I)
 _NAME_LABEL_RE = re.compile(r"^(?:name|customer|deliver to)\s*:\s*", re.I)
 
 
@@ -180,10 +181,7 @@ def extract_docket(text):
     phone = phone_match.group(0).strip() if phone_match else ""
 
     lines = [line.strip() for line in text.splitlines() if line.strip()]
-    address_lines = [
-        line for line in lines
-        if not _NOT_ADDRESS_RE.search(line) and not (phone and phone in line)
-    ]
+    address_lines = [line for line in lines if not _NOT_ADDRESS_RE.search(line) and not (phone and phone in line)]
     first = next((i for i, line in enumerate(address_lines) if _ADDRESS_START_RE.search(line)), -1)
 
     name = next((_NAME_LABEL_RE.sub("", line) for line in lines if _NAME_LABEL_RE.match(line)), "")
@@ -192,7 +190,7 @@ def extract_docket(text):
 
     address = ""
     if first >= 0:
-        joined = ", ".join(address_lines[first:first + 3])
+        joined = ", ".join(address_lines[first : first + 3])
         if eircode_match:
             joined = re.sub(re.escape(eircode_match.group(0)), "", joined, flags=re.I)
         address = ", ".join(part.strip() for part in joined.split(",") if part.strip())
@@ -201,6 +199,7 @@ def extract_docket(text):
 
 
 # --- CSV safety -----------------------------------------------------------------
+
 
 def csv_safe(value):
     """Stop spreadsheet apps treating a cell as a formula (CSV injection),
