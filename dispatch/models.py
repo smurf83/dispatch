@@ -4,7 +4,7 @@ Money is stored as whole cents (integers) so that sums never pick up
 floating-point rounding errors. Templates format cents with the `euro` filter.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -22,7 +22,7 @@ DELIVERY_STATUSES = {
 
 
 def utcnow():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class User(UserMixin, db.Model):

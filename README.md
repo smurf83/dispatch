@@ -23,7 +23,7 @@ what they've earned.
 
 ## Run it locally
 
-You need Python 3.10 or newer.
+You need Python 3.11 or newer.
 
 ```sh
 python -m venv .venv
