@@ -26,3 +26,8 @@ class Config:
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+
+    # Set SECURE_COOKIES=1 when the site is served over HTTPS (e.g. on PythonAnywhere)
+    # so login cookies are never sent over plain HTTP. Leave unset for local development.
+    SESSION_COOKIE_SECURE = os.environ.get("SECURE_COOKIES") == "1"
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
