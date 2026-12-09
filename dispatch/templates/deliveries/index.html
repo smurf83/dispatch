@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Deliveries{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Deliveries</h1>
+    <div class="inline">
+      <a class="btn btn-ghost" href="{{ url_for('deliveries.export_csv', **request.args) }}">Export CSV</a>
+      <a class="btn" href="{{ url_for('deliveries.new') }}">+ New delivery</a>
+    </div>
+  </div>
+
+  <form method="get" class="card filters">
+    <input type="search" name="q" value="{{ request.args.q }}" placeholder="Search name, address, Eircode, phone…" aria-label="Search">
+    <select name="status" aria-label="Status">
+      <option value="">Any status</option>
+      {% for value, label in DELIVERY_STATUSES.items() %}
+        <option value="{{ value }}" {% if request.args.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="paid" aria-label="Payment">
+      <option value="">Paid or unpaid</option>
+      <option value="paid" {% if request.args.paid == 'paid' %}selected{% endif %}>Paid</option>
+      <option value="unpaid" {% if request.args.paid == 'unpaid' %}selected{% endif %}>Unpaid</option>
+    </select>
+    {% if current_user.is_admin %}
+      <select name="driver" aria-label="Driver">
+        <option value="">All drivers</option>
+        {% for d in drivers %}<option value="{{ d.id }}" {% if request.args.driver == d.id|string %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+      </select>
+    {% endif %}
+    <button class="btn">Filter</button>
+    {% if request.args %}<a href="{{ url_for('deliveries.index') }}">Clear</a>{% endif %}
+  </form>
+
+  <p class="muted">{{ deliveries|length }} deliver{{ 'y' if deliveries|length == 1 else 'ies' }} · {{ total_cents|euro }} in fees (excluding failed)</p>
+
+  <div class="delivery-list">
+    {% for d in deliveries %}
+      <article class="card delivery">
+        <div class="delivery-head">
+          <div>
+            <strong>{{ d.customer_name }}</strong> {{ m.status_badge(d) }}
+            {% if d.paid %}<span class="badge badge-delivered">Paid</span>{% else %}<span class="badge badge-unpaid">Unpaid</span>{% endif %}
+            <div class="muted small">{{ d.date|nice_date }}{% if current_user.is_admin %} · {{ d.driver.name }}{% endif %} · {{ '%.1f'|format(d.distance_km) }} km</div>
+          </div>
+          <strong class="fee">{{ d.fee_cents|euro }}</strong>
+        </div>
+        <p>{{ d.address }}{% if d.eircode %} · <strong>{{ d.eircode[:3] }} {{ d.eircode[3:] }}</strong>{% endif %}</p>
+        {% if d.notes %}<p class="muted small">{{ d.notes }}</p>{% endif %}
+        <div class="delivery-actions">
+          <a class="btn btn-small btn-ghost" target="_blank" rel="noopener"
+             href="https://www.google.com/maps/dir/?api=1&destination={{ d.maps_query|urlencode }}">Google Maps</a>
+          <a class="btn btn-small btn-ghost" target="_blank" rel="noopener"
+             href="https://maps.apple.com/?daddr={{ d.maps_query|urlencode }}">Apple Maps</a>
+          {% if d.phone %}<a class="btn btn-small btn-ghost" href="tel:{{ d.phone|replace(' ', '') }}">Call</a>{% endif %}
+          <form method="post" action="{{ url_for('deliveries.update_status', delivery_id=d.id) }}" class="inline">
+            {{ m.csrf() }}{{ m.next_here() }}
+            <select name="status" aria-label="Status for {{ d.customer_name }}" onchange="this.form.submit()">
+              {% for value, label in DELIVERY_STATUSES.items() %}
+                <option value="{{ value }}" {% if d.status == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <noscript><button class="btn btn-small">Save</button></noscript>
+          </form>
+          <form method="post" action="{{ url_for('deliveries.update_paid', delivery_id=d.id) }}" class="inline">
+            {{ m.csrf() }}{{ m.next_here() }}
+            <input type="hidden" name="paid" value="{{ '0' if d.paid else '1' }}">
+            <button class="btn btn-small btn-ghost">Mark {{ 'unpaid' if d.paid else 'paid' }}</button>
+          </form>
+        </div>
+      </article>
+    {% else %}
+      <section class="card center">
+        <p class="muted">No deliveries found.</p>
+        <a class="btn" href="{{ url_for('deliveries.new') }}">Log your first delivery</a>
+      </section>
+    {% endfor %}
+  </div>
+{% endblock %}

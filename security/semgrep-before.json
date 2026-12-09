@@ -1,0 +1,102 @@
+{
+  "version": "1.188.0",
+  "results": [],
+  "errors": [],
+  "paths": {
+    "scanned": [
+      "dispatch/__init__.py",
+      "dispatch/auth/__init__.py",
+      "dispatch/auth/routes.py",
+      "dispatch/config.py",
+      "dispatch/deliveries/__init__.py",
+      "dispatch/deliveries/routes.py",
+      "dispatch/earnings/__init__.py",
+      "dispatch/earnings/routes.py",
+      "dispatch/extensions.py",
+      "dispatch/helpers.py",
+      "dispatch/main/__init__.py",
+      "dispatch/main/routes.py",
+      "dispatch/models.py",
+      "dispatch/rules.py",
+      "dispatch/sample.py",
+      "dispatch/schedule/__init__.py",
+      "dispatch/schedule/routes.py",
+      "dispatch/team/__init__.py",
+      "dispatch/team/routes.py",
+      "run.py"
+    ]
+  },
+  "time": {
+    "rules": [],
+    "rules_parse_time": 0.09421586990356445,
+    "profiling_times": {
+      "config_time": 0.3345222473144531,
+      "core_time": 0.6063408851623535,
+      "ignores_time": 0.00028228759765625,
+      "total_time": 0.9494705200195312
+    },
+    "parsing_time": {
+      "total_time": 0.08185482025146484,
+      "per_file_time": {
+        "mean": 0.0005974804397917141,
+        "std_dev": 8.932803040004789e-06
+      },
+      "very_slow_stats": {
+        "time_ratio": 0.0,
+        "count_ratio": 0.0
+      },
+      "very_slow_files": []
+    },
+    "scanning_time": {
+      "total_time": 0.7368266582489014,
+      "per_file_time": {
+        "mean": 0.036841332912445075,
+        "std_dev": 0.0023611381974824046
+      },
+      "very_slow_stats": {
+        "time_ratio": 0.0,
+        "count_ratio": 0.0
+      },
+      "very_slow_files": []
+    },
+    "matching_time": {
+      "total_time": 0.37969470024108887,
+      "per_file_and_rule_time": {
+        "mean": 0.0027714941623437146,
+        "std_dev": 2.138398641692239e-05
+      },
+      "very_slow_stats": {
+        "time_ratio": 0.0,
+        "count_ratio": 0.0
+      },
+      "very_slow_rules_on_files": []
+    },
+    "tainting_time": {
+      "total_time": 0.16571307182312012,
+      "per_def_and_rule_time": {
+        "mean": 0.000230157044198778,
+        "std_dev": 1.1761672086633651e-07
+      },
+      "very_slow_stats": {
+        "time_ratio": 0.0,
+        "count_ratio": 0.0
+      },
+      "very_slow_rules_on_defs": []
+    },
+    "fixpoint_timeouts": [],
+    "prefiltering": {
+      "project_level_time": 0.0,
+      "file_level_time": 0.0,
+      "rules_with_project_prefilters_ratio": 0.0,
+      "rules_with_file_prefilters_ratio": 0.9933774834437086,
+      "rules_selected_ratio": 0.045364238410596024,
+      "rules_matched_ratio": 0.045364238410596024
+    },
+    "targets": [],
+    "total_bytes": 0,
+    "max_memory_bytes": 330110592
+  },
+  "engine_requested": "OSS",
+  "skipped_rules": [],
+  "profiling_results": []
+}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Earnings{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Earnings</h1>
+    <nav class="tabs" aria-label="Period">
+      {% for key, label in periods.items() %}
+        <a href="{{ url_for('earnings.index', period=key) }}" {% if key == period %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>Total fees</span><strong>{{ summary.total|euro }}</strong></div>
+    <div class="stat"><span>Paid</span><strong>{{ summary.paid|euro }}</strong></div>
+    <div class="stat"><span>Unpaid</span><strong>{{ summary.unpaid|euro }}</strong></div>
+    <div class="stat"><span>Deliveries · km</span><strong>{{ summary.count }} · {{ '%.1f'|format(summary.km) }}</strong></div>
+  </div>
+  <p class="muted small">Failed deliveries are not counted.</p>
+
+  <div class="grid-2">
+    {% if current_user.is_admin %}
+      <section class="card">
+        <h2>By driver</h2>
+        <table>
+          <thead><tr><th>Driver</th><th class="num">Deliveries</th><th class="num">Total</th><th class="num">Unpaid</th></tr></thead>
+          <tbody>
+            {% for driver, s in by_driver %}
+              <tr>
+                <td><a href="{{ url_for('deliveries.index', driver=driver.id) }}">{{ driver.name }}</a></td>
+                <td class="num">{{ s.count }}</td><td class="num">{{ s.total|euro }}</td><td class="num">{{ s.unpaid|euro }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="muted">No deliveries in this period.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>By day</h2>
+      <table>
+        <thead><tr><th>Day</th><th class="num">Deliveries</th><th class="num">Total</th><th class="num">Unpaid</th></tr></thead>
+        <tbody>
+          {% for day, s in by_day %}
+            <tr><td>{{ day|nice_date }}</td><td class="num">{{ s.count }}</td><td class="num">{{ s.total|euro }}</td><td class="num">{{ s.unpaid|euro }}</td></tr>
+          {% else %}
+            <tr><td colspan="4" class="muted">No deliveries in this period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Delivery fees</h2>
+      {% if current_user.is_admin %}
+        <form method="post" action="{{ url_for('earnings.update_settings') }}" class="stack">
+          {{ m.csrf() }}
+          <div class="pair">
+            <label>Base fee (€) <input type="number" name="base_fee" min="0" max="10000" step="0.01" value="{{ '%.2f'|format(settings.base_fee_cents / 100) }}" required></label>
+            <label>Per km (€) <input type="number" name="per_km" min="0" max="10000" step="0.01" value="{{ '%.2f'|format(settings.per_km_cents / 100) }}" required></label>
+          </div>
+          <button class="btn">Save fees</button>
+        </form>
+        <p class="muted small">New fees apply to deliveries logged from now on. Existing deliveries keep the fee they were saved with.</p>
+      {% else %}
+        <p>{{ settings.base_fee_cents|euro }} per delivery + {{ settings.per_km_cents|euro }} per km.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

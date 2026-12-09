@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}New delivery{% endblock %}
+{% block content %}
+  <div class="page-head"><h1>New delivery</h1></div>
+
+  <div class="grid-2 grid-wide-right">
+    <section class="card">
+      <h2>Fill in from a docket <small class="muted">(optional)</small></h2>
+      <label class="upload">
+        <input type="file" id="docket-image" accept="image/*" capture="environment">
+        <img id="docket-preview" alt="Your docket" hidden>
+        <span>Take a photo or choose an image of the docket</span>
+      </label>
+      <p id="scan-status" class="muted small" role="status">
+        The photo is read on your device and isn't uploaded. First use downloads the text-recognition library (needs internet).
+      </p>
+      <label>…or paste the docket text
+        <textarea id="docket-text" rows="6" placeholder="Paste the order or docket text here"></textarea>
+      </label>
+      <button type="button" class="btn btn-ghost" id="read-text">Fill in the form from this text</button>
+    </section>
+
+    <section class="card">
+      <h2>Delivery details</h2>
+      <form method="post" class="stack" id="delivery-form">
+        {{ m.csrf() }}
+        {% if current_user.is_admin %}
+          <label>Driver
+            <select name="driver_id">
+              {% for d in drivers %}
+                <option value="{{ d.id }}" {% if (form.driver_id or current_user.id|string) == d.id|string %}selected{% endif %}>{{ d.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        {% endif %}
+        <label>Date <input type="date" name="date" value="{{ form.date or today }}" required></label>
+        <label>Customer name <input name="customer_name" value="{{ form.customer_name }}" maxlength="80" required></label>
+        <label>Address <textarea name="address" rows="2" maxlength="400" required>{{ form.address }}</textarea></label>
+        <div class="pair">
+          <label>Eircode <input name="eircode" value="{{ form.eircode }}" placeholder="D02 X285" maxlength="8"></label>
+          <label>Phone <input type="tel" name="phone" value="{{ form.phone }}"></label>
+        </div>
+        <label>Road distance (km)
+          <input type="number" name="distance_km" id="distance" value="{{ form.distance_km }}" min="0" max="1000" step="0.1" required>
+        </label>
+        <p class="callout small">Fee: <strong id="fee-preview">{{ settings.base_fee_cents|euro }}</strong>
+          <span class="muted">({{ settings.base_fee_cents|euro }} + {{ settings.per_km_cents|euro }}/km). It's fixed when you save.</span></p>
+        <label>Notes <textarea name="notes" rows="2" maxlength="500">{{ form.notes }}</textarea></label>
+        <label class="check"><input type="checkbox" name="paid" value="1" {% if form.paid %}checked{% endif %}> Already paid</label>
+        <button class="btn">Save delivery</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    window.DISPATCH = {
+      extractUrl: "{{ url_for('deliveries.extract') }}",
+      baseFeeCents: {{ settings.base_fee_cents }},
+      perKmCents: {{ settings.per_km_cents }}
+    };
+  </script>
+  <script src="{{ url_for('static', filename='js/scan.js') }}"></script>
+{% endblock %}
