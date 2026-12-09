@@ -29,7 +29,7 @@ You need Python 3.11 or newer.
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-python run.py
+python run.py                    # or, with the debugger: FLASK_DEBUG=1 python run.py
 ```
 
 Open http://127.0.0.1:5000 and create the first account (it becomes the Admin).
@@ -50,13 +50,30 @@ ruff check . --fix    # fix what can be fixed automatically
 ruff format .         # reformat code to a consistent style
 ```
 
+## Security scanning
+
+Three scanners run on every push in GitHub Actions (`.github/workflows/ci.yml`), and can be run locally:
+
+```sh
+bandit -r . -x ./.venv,./tests -ll                                   # Python security issues
+pip-audit -r requirements-dev.txt                                    # known vulnerabilities in dependencies
+pip install semgrep                                                  # Linux, macOS or PythonAnywhere
+semgrep scan --config p/python --config p/flask --config security/semgrep-rules/ --metrics=off
+```
+
+`security/semgrep-rules/dispatch.yml` holds custom Semgrep rules written for this app. The before/after scan
+results are in `security/`, and the triage and fixes are written up in
+[`docs/security-report.md`](docs/security-report.md).
+
 ## Settings
 
 Set these as environment variables (all optional for local development):
 
 | Variable | Purpose |
 |---|---|
-| `SECRET_KEY` | Signs login sessions and form tokens. **Set a long random value in production.** |
+| `SECRET_KEY` | Signs login sessions and form tokens. **Set a long random value in production.** If it's missing, a random key is generated at startup, so logins reset whenever the app restarts. |
+| `FLASK_DEBUG` | Set to `1` to turn on the debugger when running `python run.py`. **Never on a public host:** the debugger lets visitors run code on the server. |
+| `SECURE_COOKIES` | Set to `1` when served over HTTPS so login cookies are never sent over plain HTTP. |
 | `SUPERUSER_EMAILS` | Comma-separated emails that always get Super User access when they sign in. |
 | `DATABASE_URL` | Use a different SQLite file, e.g. `sqlite:////home/me/dispatch.sqlite`. |
 

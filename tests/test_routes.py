@@ -260,3 +260,21 @@ def test_load_and_clear_sample_data(act, app):
     with app.app_context():
         assert {u.email for u in db.session.scalars(db.select(User))} == {"admin@example.com", "real@example.com"}
         assert db.session.scalar(db.select(db.func.count(Delivery.id))) == 0
+
+
+# --- Security settings -----------------------------------------------------------
+
+
+def test_missing_secret_key_gets_random_key_not_a_fixed_default(tmp_path, monkeypatch):
+    from dispatch import create_app
+    from dispatch.config import Config
+
+    monkeypatch.setattr(Config, "SECRET_KEY", None)
+    keys = set()
+    for i in range(2):
+        app = create_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / f'k{i}.sqlite'}"})
+        keys.add(app.config["SECRET_KEY"])
+        with app.app_context():
+            db.engine.dispose()
+    assert len(keys) == 2  # a fresh random key each time, never a guessable constant
+    assert all(len(key) == 64 for key in keys)

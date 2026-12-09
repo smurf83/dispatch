@@ -2,16 +2,15 @@
 
 import os
 
-DEV_SECRET_KEY = "dev-only-change-me"  # noqa: S105 - placeholder for local development only
-
 
 def _email_set(raw):
     return {email.strip().lower() for email in raw.split(",") if email.strip()}
 
 
 class Config:
-    # Used to sign session cookies and CSRF tokens. Set a long random value in production.
-    SECRET_KEY = os.environ.get("SECRET_KEY", DEV_SECRET_KEY)
+    # Signs session cookies and CSRF tokens. Set a long random value in production.
+    # If it's missing, create_app() generates a random key for that run (see there).
+    SECRET_KEY = os.environ.get("SECRET_KEY")
 
     # SQLite database file. Left empty here so create_app() can place it in the
     # Flask "instance" folder (instance/dispatch.sqlite).

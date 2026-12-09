@@ -1,0 +1,43 @@
+# Custom Semgrep rules for Dispatch. Run with:
+#   semgrep scan --config security/semgrep-rules/ --metrics=off
+rules:
+  - id: app-run-with-debug-true
+    # The registry's flask rule only fires when the same file creates the app with
+    # Flask(...). Dispatch builds its app in create_app(), so that rule missed
+    # `app.run(debug=True)` in run.py. This rule matches any .run(debug=True).
+    languages: [python]
+    severity: ERROR
+    message: >-
+      .run(debug=True) turns on the Werkzeug debugger, which lets anyone who can
+      reach the page run Python code on the server. Enable debug only through an
+      environment variable such as FLASK_DEBUG=1, and never on a public host.
+    pattern-either:
+      - pattern: $APP.run(..., debug=True, ...)
+      - pattern: $APP.debug = True
+    metadata:
+      cwe: "CWE-489: Active Debug Code"
+      references: ["https://flask.palletsprojects.com/en/stable/debugging/"]
+
+  - id: jinja-safe-filter-disables-escaping
+    # Jinja escapes everything by default, which is what stops stored XSS through
+    # customer names, addresses and notes. `|safe` and `Markup()` switch that off.
+    languages: [generic]
+    paths:
+      include: ["*.html"]
+    severity: WARNING
+    message: >-
+      `|safe` disables Jinja's automatic HTML escaping. If the value can contain
+      user input (customer names, addresses, notes), this is a stored XSS risk.
+    pattern-either:
+      - pattern: "|safe"
+      - pattern: "| safe"
+
+  - id: markup-on-variable
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Markup() marks a string as safe HTML so Jinja won't escape it. Only pass it
+      text you wrote yourself, never data from a request or the database.
+    patterns:
+      - pattern: markupsafe.Markup($X)
+      - pattern-not: markupsafe.Markup("...")

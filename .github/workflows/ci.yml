@@ -56,9 +56,11 @@ jobs:
       - run: pip install -r requirements-dev.txt semgrep==1.188.0
       - name: Bandit (medium severity and above fails the build)
         run: bandit -r . -x ./.venv,./tests -ll
-      - name: Semgrep (p/python + p/flask, runs locally, no code uploaded)
+      - name: Semgrep (p/python + p/flask + our custom rules; runs locally, no code uploaded)
         if: success() || failure()
-        run: semgrep scan --config p/python --config p/flask --metrics=off --error --json-output=semgrep.json
+        run: >-
+          semgrep scan --config p/python --config p/flask --config security/semgrep-rules/
+          --metrics=off --error --json-output=semgrep.json
       - name: pip-audit (known vulnerabilities in dependencies)
         if: success() || failure()
         run: pip-audit -r requirements-dev.txt

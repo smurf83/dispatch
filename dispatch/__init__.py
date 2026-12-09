@@ -1,6 +1,7 @@
 """Dispatch: delivery driver scheduling and earnings app (Flask + SQLite)."""
 
 import os
+import secrets
 import sqlite3
 
 from flask import Flask, flash, redirect, render_template, request, url_for
@@ -9,7 +10,7 @@ from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
 from . import rules
-from .config import DEV_SECRET_KEY, Config
+from .config import Config
 from .extensions import csrf, db, login_manager
 
 
@@ -32,8 +33,11 @@ def create_app(test_config=None):
     if not app.config.get("SQLALCHEMY_DATABASE_URI"):
         app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + os.path.join(app.instance_path, "dispatch.sqlite")
 
-    if app.config["SECRET_KEY"] == DEV_SECRET_KEY and not (app.debug or app.testing):
-        app.logger.warning("SECRET_KEY is the development default. Set the SECRET_KEY environment variable.")
+    if not app.config.get("SECRET_KEY"):
+        # Never fall back to a fixed, publicly known key: anyone who knew it could forge
+        # login cookies. A random key is safe, but logins reset whenever the app restarts.
+        app.config["SECRET_KEY"] = secrets.token_hex(32)
+        app.logger.warning("SECRET_KEY is not set, so a random key is being used. Set it in production.")
 
     db.init_app(app)
     csrf.init_app(app)
