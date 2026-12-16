@@ -19,7 +19,7 @@ Use Node.js 22.13 or newer.
 npm ci
 npm run db:generate # only when changing db/schema.ts
 npm run build
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_quiet_jetstream.sql
+for f in drizzle/0000_quiet_jetstream.sql drizzle/0001_normalise_tables.sql drizzle/0002_drop_workspace_json.sql; do node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file "$f"; done
 npm run dev -- --hostname 127.0.0.1
 ```
 
@@ -39,7 +39,8 @@ The configured Super User identities in `lib/system-access.mjs` are automaticall
 
 ## Decisions and MVP limits
 
-- All workspace records live in a versioned D1 JSON document. Compare-and-swap updates prevent lost writes and return conflicts for refresh/retry. This is suitable for a small team; a larger fleet should move to normalized tables and paginated reads.
+- Records live in normalised D1 tables with primary keys, foreign keys, unique indexes and check constraints (`db/schema.ts`; diagram in `docs/ERD.md`). Each action's changes are written in one D1 batch, guarded by a workspace revision, so concurrent edits return a conflict for refresh and retry instead of being lost. Reads still load the whole workspace, which suits a small team; a larger fleet should add paginated reads.
+- Migration `0001` copies any existing data out of the earlier single JSON document, and `0002` removes that column. Apply the migrations in order to an existing database before deploying this version.
 - Fees use manually entered road distance; there is no route-distance API or GPS tracking. Payment recording does not process payments.
 - OCR runs locally; images are not uploaded or retained. First use requires Internet access to download Tesseract.js, its worker/WASM and English language data from CDNs. Printed, clear JPG/PNG images work best. Review every extracted field. Live camera/OCR and visual browser QA could not be verified in the authoring environment because computer-control permissions were unavailable.
 - Refresh retrieves changes from other users; writes also detect stale revisions. No push notifications, offline writes or background synchronization.
@@ -49,4 +50,4 @@ The configured Super User identities in `lib/system-access.mjs` are automaticall
 
 ## Source
 
-`app/dashboard.tsx` contains the responsive UI, `app/api/workspace/route.ts` the authenticated API, `lib/domain.mjs` the validated domain operations and extraction logic, and `db/schema.ts` / `drizzle/` the persistent schema and migration. `.openai/hosting.json` retains the Site identity and D1 binding. Deployment uses the Sites source/build workflow.
+`app/dashboard.tsx` contains the responsive UI, `app/api/workspace/route.ts` the authenticated API, `lib/domain.mjs` the validated domain operations and extraction logic, `lib/workspace-store.ts` the table persistence, `db/schema.ts` / `drizzle/` the persistent schema and migrations, and `docs/ERD.md` the entity relationship diagram. `.openai/hosting.json` retains the Site identity and D1 binding. Deployment uses the Sites source/build workflow.

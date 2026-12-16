@@ -8,6 +8,20 @@
       "when": 1793065702422,
       "tag": "0000_quiet_jetstream",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797422051558,
+      "tag": "0001_normalise_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797422052135,
+      "tag": "0002_drop_workspace_json",
+      "breakpoints": true
     }
   ]
 }
